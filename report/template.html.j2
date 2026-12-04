@@ -189,13 +189,20 @@
     </div>
   </div>
   {% if member %}
-  <div class="warnbox">Tomarlo como pista: ustedes en español y los especiales en inglés, y la transcripción automática se salta partes. Entre ustedes cuatro sí es comparable.</div>
+  {% if c.comparable %}
+  <div class="warnbox">Comparado con {{ c.es_n }} comediantes en español, transcritos igual. Ojo: ustedes grabados con celular en la sala; ellos, con sonido profesional.</div>
+  {% else %}
+  <div class="warnbox">Todavía no lo comparamos con otros comediantes: hacen falta shows en español (van {{ c.es_n }} de {{ m.es_min }} comediantes). Abajo, cómo queda entre ustedes cuatro, lo que el público hizo y sus frases.</div>
+  {% endif %}
   {% endif %}
   <div class="cols">
     <div>
       <h2>De qué habla</h2>
+      {% if member and not c.comparable %}<div class="small muted">Se llena cuando haya {{ m.es_min }} comediantes en español para comparar.</div>
+      {% else %}
       {% for r in c.topics|sort(attribute='x', reverse=True) %}{{ strip(r) }}{% endfor %}
       {{ axis() }}
+      {% endif %}
       <h2>Sus palabras de marca</h2>
       {% if c.words %}<div class="chips">{% for w in c.words %}<span class="chip">{{ w.palabra }}</span>{% endfor %}</div>
       <div class="tiny" style="margin-top:1mm">Las usa mucho más que {% if member %}los otros tres de Alta Comedia{% else %}los demás comediantes{% endif %}.</div>
@@ -203,8 +210,11 @@
     </div>
     <div>
       <h2>Cómo habla</h2>
+      {% if member and not c.comparable %}<div class="small">Dice unas <b>{{ c.wpm }} palabras por minuto</b> mientras habla (sin contar risas ni pausas largas).</div>
+      {% else %}
       {% for r in c.style %}{{ strip(r) }}{% endfor %}
       {{ axis() }}
+      {% endif %}
       {% if member %}<div class="tiny" style="margin-top:.8mm">Puesto entre los cuatro de Alta Comedia (1 = el que más): {% for r in c.style if r.rank != '—' %}{{ r.nombre|lower }} {{ r.rank }}.º{% if not loop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
       {% if not member and c.audio %}
         <h2>Cómo le responde el público</h2>
@@ -234,6 +244,7 @@
   <h2>{% if c.name == 'Andrés Loaiza' %}Qué mantener o trabajar{% else %}Qué robarle{% endif %}</h2>
   {% if c.lessons %}
     {% for l in c.lessons %}<div class="lesson"><div class="k">{{ l.titulo }}</div><div><div class="dato">{{ l.dato }}</div><div class="lect">{{ l.lectura }}</div><div class="tip"><b>Pruébalo:</b> {{ l.tip }}</div></div></div>{% endfor %}
+  {% elif member and not c.comparable %}<div class="small muted">Sale cuando haya con quién compararlo en español.</div>
   {% else %}<div class="small muted">No se sale claramente de lo normal en nada de lo que medimos. Su fuerza está en otra parte: hay que verlo.</div>{% endif %}
   <div class="foot">
     <span>{% if not member %}{% if c.bio.fuente %}Bio: {{ c.bio.fuente }}{% endif %}{% else %}Alta Comedia · transcripción automática{% endif %}</span>
@@ -249,7 +260,7 @@
   <h1>Alta Comedia, medida igual</h1>
   <p class="lead">Las páginas siguientes hacen lo mismo con los cuatro integrantes. Tres cosas antes de leerlas:</p>
   <div class="box">
-    <p><b>Idioma.</b> Los especiales están en inglés y ustedes en español. Compararse con ellos es una pista, no un veredicto.</p>
+    <p><b>Idioma.</b> Ya no los comparamos con los especiales en inglés. Daba resultados falsos: por ejemplo, que los cuatro hablan muy despacio. Era un error de medida: contaba como tiempo hablado las risas y los ratos que la máquina no alcanzó a transcribir. Contando solo el tiempo en que hablan, dicen entre {{ m.ac_wpm[0] }} y {{ m.ac_wpm[1] }} palabras por minuto (antes salían entre {{ m.ac_wpm_antes[0] }} y {{ m.ac_wpm_antes[1] }}). Ahora se comparan solo con shows en español transcritos igual: van {{ m.es_comediantes }} de {{ m.es_min }} comediantes.</p>
     <p><b>Grabación.</b> Celular o cámara en la sala, no sonido de TV. Por eso no comparamos cuánta risa hay con los especiales; solo cómo sube y baja, y quién ríe más dentro de la misma noche.</p>
     <p><b>Transcripción.</b> La máquina que pasa el audio a texto se salta partes, sobre todo cuando hablan con el público. Hay texto que falta.</p>
   </div>

@@ -1,0 +1,50 @@
+{
+  "show": "corpus_es",
+  "fecha": "omGF6Ps9Nog",
+  "sala": {
+    "memoria_15s": 0.02,
+    "memoria_60s": 0.08,
+    "memoria_180s": 0.03,
+    "despues_de_minuto_flojo": 0.98,
+    "despues_de_minuto_bueno": 1.06,
+    "tramos_secos_hora": 1.0,
+    "tramos_secos": [
+      {
+        "min": 0.8,
+        "dura_s": 45,
+        "vuelve_s": 195
+      }
+    ],
+    "cadenas": [],
+    "minutos": 59.1
+  },
+  "quietud": {
+    "detectado_pct": 49.1,
+    "reacciones_fuertes": 82,
+    "caminar": {
+      "antes_de_reaccion": 1.017,
+      "al_azar": 1.035,
+      "proporcion": 0.98,
+      "p_mas_quieto": 0.471
+    },
+    "gesticular": {
+      "antes_de_reaccion": 1.714,
+      "al_azar": 1.632,
+      "proporcion": 1.05,
+      "p_mas_quieto": 0.738
+    }
+  },
+  "referencia_especiales": {
+    "memoria_15s": 0.12,
+    "memoria_60s": 0.02,
+    "despues_de_minuto_flojo": 0.93,
+    "despues_de_minuto_bueno": 1.03,
+    "tramos_secos_hora": 3.3
+  },
+  "conclusiones": [
+    "Después de un minuto flojo, los dos siguientes tienen 2 % menos reacción de lo normal (especiales: 7 %). Parecido a los especiales.",
+    "1.0 tramos secos por hora (especiales: 3.3, pero están editados y les quitan tiempos muertos).",
+    "Sin tramos secos encadenados: los que hay se cortan solos.",
+    "Antes de las reacciones fuertes camina 2 % menos que al azar, pero no es concluyente (p = 0.471)."
+  ]
+}

@@ -156,6 +156,16 @@ python report/check_numbers.py   # falla si el PDF muestra un número que no est
 ## Conventions and gotchas
 
 **Transcript cleaning** (in `analysis.core.clean_for_analysis`) is
+- **Alta Comedia solo se compara con shows en español** _(30 nov 2026)_. Contra el corpus en inglés
+  los cuatro salían «muy despacio» y «casi todo de sí»: error de medida. Los minutos contaban risas y
+  huecos que Whisper no transcribió (en Hoy Nace un Chiste, hasta la mitad del set), y el inglés viene
+  de transcripción humana dividida por el runtime de IMDb. Ahora la velocidad en español es palabras
+  por minuto *hablado* (pausas de más de `PAUSA_MAX_S` = 2 s no cuentan), y la comparación (estilo,
+  temas, lecciones) se enciende cuando `data/corpus_es/` tiene `ES_MIN` = 8 comediantes; antes la
+  página dice cuántos van. Agregar un show:
+  `python report/ingest_es.py URL --comediante "Nombre" [--varios]` (yt-dlp con `--js-runtimes node`
+  o YouTube da 403; Whisper large-v3 y `tictalk.py` de Analisis_videos con `AC_OUT`; borra el video).
+  Transcripciones y `.npz` quedan locales (gitignore); `meta.json` y `tictalk.json` sí se versionan.
 applied during `load_unified()`. It:
 - Normalizes curly apostrophes (`’` `‘` `` ` `` `´`) to straight `'`
   so contraction patterns match.

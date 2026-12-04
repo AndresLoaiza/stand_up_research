@@ -33,6 +33,11 @@ import sala  # noqa: E402
 
 DF = ROOT / "data" / "data_frame"
 VIDEOS = ROOT.parent / "Analisis_videos" / "output"
+CORPUS_ES = ROOT / "data" / "corpus_es"  # Spanish shows added with report/ingest_es.py
+# Alta Comedia is only placed against Spanish shows transcribed the same way (Whisper), never against the
+# English corpus: language and transcription source made all four "slow" and "about themselves".
+ES_MIN = 8  # Spanish comedians needed before that comparison is shown
+PAUSA_MAX_S = 2.0  # longer gaps between words (laughter, applause, crowd talk, Whisper skips) are not speaking time
 FOTOS_AC = ROOT.parent / "AltaComediaWeb" / "public" / "imagenes" / "comediantes"
 RNG_SEED = 0
 N_BOOT = int(__import__("os").environ.get("N_BOOT", 1000))
@@ -480,9 +485,11 @@ def main():
             "audio": audio_block(ids, aud, sala_df, secos, arco, ref_ids),
         })
 
-    members = build_members(data, names, aud, sala_df, secos, arco, ref_ids, rng)
+    es_specs = load_corpus_es()
+    members = build_members({n: comedian_metrics(s) for n, s in es_specs.items()}, aud, sala_df, secos, arco, ref_ids, rng)
     annex = build_annex(aud, sala_df, secos, names, ref_ids)
     mapa = build_map(comedians, data, names)
+    wpm, antes = sorted(int(x["wpm"]) for x in members), sorted(int(x["wpm_antes"]) for x in members)
 
     out = {
         "meta": {
@@ -497,6 +504,9 @@ def main():
             "bloque": str(BLOCK), "ic": "95 %", "boot": str(N_BOOT), "callback_gap": "1500", "rating_min": "7,0", "rating_max": "8,7",
             "seco_min_s": str(sala.SECO_MIN_S),
             "referentes_audio": str(len(ref_ids)),
+            "es_min": str(ES_MIN), "es_comediantes": str(len(es_specs)), "es_shows": str(sum(map(len, es_specs.values()))),
+            "pausa_max_s": f(PAUSA_MAX_S, 0),
+            "ac_wpm": [str(wpm[0]), str(wpm[-1])], "ac_wpm_antes": [str(antes[0]), str(antes[-1])],
             "metricas": [{"label": l, "unidad": u} for _, l, u, _, _ in STYLE],
             "shape_ref": shape_ref,
         },
@@ -524,8 +534,8 @@ def first_sentences(text: str | None, k: int = 2, max_chars: int = 330) -> str:
 
 
 # ---------------------------------------------------------------- Alta Comedia
-def member_text(folder: str, t0: float | None, t1: float | None) -> list[dict]:
-    j = json.loads((VIDEOS / folder / "transcript.json").read_text(encoding="utf-8"))
+def whisper_words(path: Path, t0: float | None, t1: float | None) -> list[dict]:
+    j = json.loads(path.read_text(encoding="utf-8"))
     words = []
     for seg in j["segments"]:
         dur = seg["end"] - seg["start"]
@@ -539,21 +549,41 @@ def member_text(folder: str, t0: float | None, t1: float | None) -> list[dict]:
     return words
 
 
-def build_members(data, names, aud, sala_df, secos, arco, ref_ids, rng) -> list[dict]:
+def minutos_hablados(wl: list[dict]) -> float:
+    t = np.array([w["t"] for w in wl])
+    return float(np.minimum(np.diff(t), PAUSA_MAX_S).sum() / 60) if len(t) > 1 else np.nan
+
+
+def whisper_spec(title: str, id_: str, wl: list[dict], t0: float | None = None, t1: float | None = None) -> dict:
+    """One Whisper-transcribed show. 'runtime' is speaking time, so words per minute is not lowered by
+    laughter or by stretches Whisper skipped (in Hoy Nace un Chiste those were up to half the set)."""
+    raw = " ".join(x["w"].strip() for x in wl)
+    return {"title": title, "id": id_, "words_list": wl, "raw": raw, "t0": t0, "t1": t1,
+            "minutes": (wl[-1]["t"] - wl[0]["t"]) / 60 if wl else np.nan, "m": measure_special(raw, raw, "es"),
+            "words": len(_words(raw)), "runtime": minutos_hablados(wl), "year": np.nan, "source": "propio"}
+
+
+def load_corpus_es() -> dict[str, list[dict]]:
+    by: dict[str, list[dict]] = {}
+    for tj in sorted(CORPUS_ES.glob("*/transcript.json")):
+        meta = json.loads((tj.parent / "meta.json").read_text(encoding="utf-8"))
+        if meta["comediante"] not in MEMBERS:
+            by.setdefault(meta["comediante"], []).append(whisper_spec(meta["titulo"], tj.parent.name,
+                                                                      whisper_words(tj, None, None)))
+    return by
+
+
+def build_members(es_data, aud, sala_df, secos, arco, ref_ids, rng) -> list[dict]:
     com = pd.read_parquet(DF / "df_audio_comediantes.parquet")
     com["comediante"] = com["comediante"].map(fix_mojibake)
     com["show"] = com["show"].map(fix_mojibake)
     quiet = pd.read_parquet(DF / "df_audio_quietud.parquet")
+    es_names = sorted(es_data)
+    comparable = len(es_names) >= ES_MIN
     texts, meas = {}, {}
     for n, parts in MEMBERS.items():
-        texts[n] = []
-        for show, id_, folder, t0, t1 in parts:
-            wl = member_text(folder, t0, t1)
-            raw = " ".join(x["w"].strip() for x in wl)
-            mins = (wl[-1]["t"] - wl[0]["t"]) / 60 if wl else np.nan
-            texts[n].append({"title": show, "id": id_, "words_list": wl, "raw": raw, "minutes": mins,
-                             "t0": t0, "t1": t1, "m": measure_special(raw, raw, "es"),
-                             "words": len(_words(raw)), "runtime": mins, "year": np.nan, "source": "propio"})
+        texts[n] = [whisper_spec(show, id_, whisper_words(VIDEOS / folder / "transcript.json", t0, t1), t0, t1)
+                    for show, id_, folder, t0, t1 in parts]
         meas[n] = comedian_metrics(texts[n])
     cnt = {n: Counter(t for s in texts[n] for t in _words(s["raw"]) if len(t) > 2 and t not in _ES_STOP and t not in ES_FILLERS)
            for n in MEMBERS}
@@ -564,23 +594,24 @@ def build_members(data, names, aud, sala_df, secos, arco, ref_ids, rng) -> list[
         style_rows = []
         for key, label, unit, dec, src in STYLE:
             v = d["style"][key]
-            oth = [data[x]["style"][key] for x in names]
-            p = percentile_of(v, oth)
-            ci = ci_for(key, d, specs, oth, rng) if np.isfinite(v) else None
+            oth = [es_data[x]["style"][key] for x in es_names]
+            p = percentile_of(v, oth) if comparable else np.nan
+            ci = ci_for(key, d, specs, oth, rng) if comparable and np.isfinite(v) else None
             rank = sorted([meas[x]["style"][key] for x in MEMBERS], reverse=True).index(v) + 1 if np.isfinite(v) else None
             style_rows.append({"key": key, "label": label, "unidad": unit, "valor": f(v, dec), "pct": pct(p),
                                "ci_lo": pct(ci[0]) if ci else "—", "ci_hi": pct(ci[1]) if ci else "—",
                                "pct_decada": "—", "rank": str(rank) if rank else "—",
                                "_pct": p if np.isfinite(v) else None, "_ci": ci,
                                "x": p if np.isfinite(p) else None, "x_lo": ci[0] if ci else None, "x_hi": ci[1] if ci else None,
-                               "nombre": PLAIN[key][0], "simple": PLAIN[key][1][nivel(p, ci)] if np.isfinite(v) else "sin dato"})
+                               "nombre": PLAIN[key][0],
+                               "simple": PLAIN[key][1][nivel(p, ci)] if np.isfinite(p) else "sin dato"})
         topic_rows = []
         for t in THEMES:
             v = d["topics"][t["id"]]
-            p = percentile_of(v, [data[x]["topics"][t["id"]] for x in names])
+            p = percentile_of(v, [es_data[x]["topics"][t["id"]] for x in es_names]) if comparable else np.nan
             topic_rows.append({"id": t["id"], "label": t["label"], "unidad": TOPIC_UNIT, "valor": f(v, 1), "pct": pct(p), "ci_lo": "—",
-                               "ci_hi": "—", "_pct": p, "x": p, "x_lo": None, "x_hi": None,
-                               "nombre": topic_name(t), "simple": TOPIC_WORDS[nivel(p)]})
+                               "ci_hi": "—", "_pct": p, "x": p if np.isfinite(p) else None, "x_lo": None, "x_hi": None,
+                               "nombre": topic_name(t), "simple": TOPIC_WORDS[nivel(p)] if np.isfinite(p) else "sin dato"})
         rest = sum((cnt[x] for x in MEMBERS if x != n), Counter())
         fw = fightin_words(cnt[n], rest, prior, alpha0=500, min_count=3)
         fw = fw[fw["z"] > 1.96].head(10)
@@ -627,11 +658,12 @@ def build_members(data, names, aud, sala_df, secos, arco, ref_ids, rng) -> list[
                                        "tramos": str(c["tramos"]), "seco_s": str(c["seco_s"])} for c in dry_chains(sec)],
                           "recupera_s": f(lk.recupera_mediana_s, 0), "contagio": contagio_txt(mem, p),
                           "nota": "audio, sin transcripción"})
-        # Whisper punctuation: sentence length and questions are not comparable with human transcripts
-        ls = lessons(style_rows, topic_rows, len(specs), skip={"largo_frase", "preguntas_1000"})
+        ls = lessons(style_rows, topic_rows, len(specs)) if comparable else []
         foto = FOTO_MEMBER.get(n)
         out.append({
             "name": n, "slug": slug(n), "n": str(len(specs)), "n1": len(specs) == 1,
+            "comparable": comparable, "es_n": str(len(es_names)),
+            "wpm": f(d["style"]["palabras_min"], 0), "wpm_antes": f(sum(s["words"] for s in specs) / sum(s["minutes"] for s in specs), 0),
             "textos": [{"title": s["title"], "minutos": f(s["minutes"], 1), "palabras": str(s["words"])} for s in specs],
             "palabras_total": str(sum(s["words"] for s in specs)), "corto": sum(s["words"] for s in specs) < BLOCK,
             "photo": {"file": str((FOTOS_AC / foto).as_posix()), "license": "Alta Comedia", "artist": "", "source": ""} if foto else None,

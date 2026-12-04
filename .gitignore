@@ -137,3 +137,9 @@ ruvector.db
 # Audio: logs de la extracción y tiras de cuadros de revisión
 data/audio/*.log
 data/audio/*.jpg
+
+# Spanish corpus (report/ingest_es.py): transcripts and audio caches stay local
+data/corpus_es/*/transcript.*
+data/corpus_es/*/*.npz
+data/corpus_es/*/*.wav
+data/ingest_*.log
