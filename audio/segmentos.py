@@ -42,8 +42,12 @@ HNUC = [("alta-comedia-hoy-nace-un-chiste-2026-07-17", "Wilmar Tovar", 0, 900),
 
 # Shows completos de una sola persona: todo el show es suyo. El índice del show no aplica (sería 1 por
 # definición); sirven para ver a esa persona en un formato largo y su ritmo, no para compararla con compañeros.
-SOLOS = [("alta-comedia-ansioso-2025-08-22", "Andrés Loaiza", "Ansioso (ago 2025)"),
-         ("andres-loaiza-0731", "Andrés Loaiza", "Set en La Korte (31 jul 2025)")]
+_REG = json.loads((M.RAIZ / "data" / "audio" / "propios.json").read_text(encoding="utf-8"))
+_MESES = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+SOLOS = [("alta-comedia-" + k.replace("_", "-").replace("/", "-"), v["quien"],
+          f'{v["especial"]} ({_MESES[int(k[-5:-3]) - 1]} {k[-10:-6]})')
+         for k, v in _REG.items() if not k.startswith("_") and v.get("solo")]
+SOLOS.append(("andres-loaiza-0731", "Andrés Loaiza", "Set en La Korte (31 jul 2025)"))
 NOMBRES = {"alta-comedia-hoy-nace-un-chiste-2026-07-17": "Hoy Nace un Chiste (17 jul 2026)",
            "alta-comedia-comedia-de-alto-riesgo-2026-10-15": "Comedia de Alto Riesgo (15 oct 2026)",
            **{id_: nombre for id_, _, nombre in SOLOS}}

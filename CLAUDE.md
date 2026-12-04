@@ -113,6 +113,13 @@ criterio que `Analisis_videos/scripts/tictalk.py`, que lo calcula en cada show n
 0,90 (p = 0,32), gesticular 1,03; La Korte caminar 0,80 (p = 0,09), gesticular 0,91. Ninguno
 concluyente. Es correlación, y la reacción llega medio segundo o un segundo después del remate.
 
+**Registro de shows propios** (`data/audio/propios.json`, dic 2026): `catalogo.py`, `segmentos.py`
+(shows solos), `quietud.py` (los que traen `pose`) y `report/build_data.py` (integrantes) leen de aquí.
+Lo llena `Analisis_videos/scripts/36_registrar_textmining.py` al final de cada análisis (regla de Andrés,
+4 dic 2026: todo video analizado queda registrado aquí) y recalcula catálogo, métricas, sala, segmentos y
+quietud. Los shows de stand-up de una persona llegan recortados al set del protagonista, sin presentador
+ni abridores (`Analisis_videos/scripts/37_recortar_set.py`). Lo ya registrado no se pisa: se edita a mano.
+
 Lo que hay que saber antes de concluir algo:
 - **Se mide "reacción" (risa + aplauso), umbral 0,05.** En mezclas de TV la voz del comediante
   domina y YAMNet le da a la risa probabilidades bajas o la llama "aplauso". El umbral de
@@ -149,13 +156,6 @@ python report/check_numbers.py   # falla si el PDF muestra un número que no est
   «normal»), no percentiles ni p. Los números técnicos siguen en el JSON (deciden el nivel en
   `nivel()`: si el intervalo toca la mediana, dice «normal»). Las marcas `[laughter]` no coinciden
   con el audio (validación 3), así que «palabras entre risas» ya no se calcula.
-- Avast re-firma HTTPS: los scripts que bajan de Wikimedia usan `truststore` (almacén de Windows).
-- Wikimedia limita (429): `fetch_wiki.py` es incremental y reintenta solo lo incompleto; miniaturas de
-  330 px (tamaño estándar; otros anchos los bloquea).
-
-## Conventions and gotchas
-
-**Transcript cleaning** (in `analysis.core.clean_for_analysis`) is
 - **Alta Comedia solo se compara con shows en español** _(30 nov 2026)_. Contra el corpus en inglés
   los cuatro salían «muy despacio» y «casi todo de sí»: error de medida. Los minutos contaban risas y
   huecos que Whisper no transcribió (en Hoy Nace un Chiste, hasta la mitad del set), y el inglés viene
@@ -166,6 +166,13 @@ python report/check_numbers.py   # falla si el PDF muestra un número que no est
   `python report/ingest_es.py URL --comediante "Nombre" [--varios]` (yt-dlp con `--js-runtimes node`
   o YouTube da 403; Whisper large-v3 y `tictalk.py` de Analisis_videos con `AC_OUT`; borra el video).
   Transcripciones y `.npz` quedan locales (gitignore); `meta.json` y `tictalk.json` sí se versionan.
+- Avast re-firma HTTPS: los scripts que bajan de Wikimedia usan `truststore` (almacén de Windows).
+- Wikimedia limita (429): `fetch_wiki.py` es incremental y reintenta solo lo incompleto; miniaturas de
+  330 px (tamaño estándar; otros anchos los bloquea).
+
+## Conventions and gotchas
+
+**Transcript cleaning** (in `analysis.core.clean_for_analysis`) is
 applied during `load_unified()`. It:
 - Normalizes curly apostrophes (`’` `‘` `` ` `` `´`) to straight `'`
   so contraction patterns match.

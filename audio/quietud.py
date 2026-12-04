@@ -19,6 +19,7 @@ reacciona medio segundo o un segundo después de la última palabra.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -31,8 +32,12 @@ VIDEOS = RAIZ.parent / "Analisis_videos"
 FFMPEG = (r"C:\Users\Home\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe"
           r"\ffmpeg-8.1.1-full_build\bin\ffmpeg.exe")
 FPS = 4
-SHOWS = {  # id del catálogo -> (video, alto al que se escala, tarima: la nariz por encima de esta fracción del alto)
-    "alta-comedia-ansioso-2025-08-22": (VIDEOS / "Videos_raw" / "IMG_3229.MOV", 1280, 0.62),
+# id del catálogo -> (video, alto al que se escala, tarima: la nariz por encima de esta fracción del alto).
+# Los propios salen de data/audio/propios.json (campo "pose"); el set suelto de La Korte va aquí.
+SHOWS = {
+    **{"alta-comedia-" + k.replace("_", "-").replace("/", "-"): (VIDEOS / v["pose"]["video"], v["pose"]["alto"], v["pose"]["tarima"])
+       for k, v in json.loads((RAIZ / "data" / "audio" / "propios.json").read_text(encoding="utf-8")).items()
+       if not k.startswith("_") and v.get("pose")},
     "andres-loaiza-0731": (Path(r"D:\ANDRES\Stand up\Andres Loaiza\0731.mp4"), 720, 0.75),
 }
 PUNTOS = [11, 12, 13, 14, 15, 16, 23, 24]   # hombros, codos, muñecas, caderas

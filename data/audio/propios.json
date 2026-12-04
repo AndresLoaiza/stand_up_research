@@ -1,0 +1,73 @@
+{
+  "_nota": "Shows propios de Alta Comedia procesados en Analisis_videos (output/<clave>/). Lo escribe Analisis_videos/scripts/36_registrar_textmining.py al terminar cada análisis; se puede editar a mano. formato: un panel o un show de juegos no se compara de igual a igual con un especial de una persona. quien: un nombre si está solo en tarima; si no, el elenco. solo: todo el audio es de esa persona (para segmentos y el informe por integrante). pose: video para medir la quietud (audio/quietud.py --pose); alto = alto al que se escala, tarima = la nariz por encima de esta fracción del alto.",
+  "ansioso/2025-08-22": {
+    "especial": "Ansioso",
+    "formato": "stand-up solo",
+    "quien": "Andrés Loaiza",
+    "solo": true,
+    "pose": {
+      "video": "Videos_raw/IMG_3229.MOV",
+      "alto": 1280,
+      "tarima": 0.62
+    }
+  },
+  "nape/2026-05-02": {
+    "especial": "No Apto para Ex",
+    "formato": "crowdwork e impro a dos",
+    "quien": "Elenco de No Apto para Ex",
+    "solo": false
+  },
+  "nape/2026-07-04": {
+    "especial": "No Apto para Ex",
+    "formato": "crowdwork e impro a dos",
+    "quien": "Elenco de No Apto para Ex",
+    "solo": false
+  },
+  "fuera_de_charla/2026-05-14": {
+    "especial": "Fuera de Charla",
+    "formato": "panel",
+    "quien": "Panel de Fuera de Charla",
+    "solo": false
+  },
+  "fuera_de_charla/2026-07-30": {
+    "especial": "Fuera de Charla",
+    "formato": "panel",
+    "quien": "Panel de Fuera de Charla",
+    "solo": false
+  },
+  "hoy_nace_un_chiste/2026-07-17": {
+    "especial": "Hoy Nace un Chiste",
+    "formato": "4 sets de stand-up",
+    "quien": "Wilmar, Andrés, Daniela y Alex",
+    "solo": false
+  },
+  "comedia_de_alto_riesgo/2026-10-15": {
+    "especial": "Comedia de Alto Riesgo",
+    "formato": "juegos de impro",
+    "quien": "Alex, Wilmar y Daniela (presenta Andrés)",
+    "solo": false
+  },
+  "ansioso/2026-11-13": {
+    "especial": "Ansioso",
+    "formato": "stand-up solo",
+    "quien": "Andrés Loaiza",
+    "solo": true
+  },
+  "hombre_deconstruido/2026-11-20": {
+    "especial": "Hombre Deconstruido",
+    "formato": "stand-up solo",
+    "quien": "Alex Marín",
+    "solo": true,
+    "pose": {
+      "video": "Videos_raw/hombre_deconstruido_alex.mp4",
+      "alto": 960,
+      "tarima": 0.62
+    }
+  },
+  "fuera_de_charla/2026-11-26": {
+    "especial": "Fuera de Charla",
+    "formato": "panel",
+    "quien": "Panel de Fuera de Charla",
+    "solo": false
+  }
+}

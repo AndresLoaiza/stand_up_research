@@ -174,6 +174,15 @@ MEMBERS = {  # Alta Comedia: (show, catalog id, transcript folder, start s, end 
     "Alex Marín": [("Hoy Nace un Chiste (17 jul 2026)", "alta-comedia-hoy-nace-un-chiste-2026-07-17",
                     "hoy_nace_un_chiste/2026-07-17", 2718, 4290)],
 }
+# Shows completos de un integrante solo, del registro que llena Analisis_videos (36_registrar_textmining.py).
+# Las grabaciones ya vienen recortadas a su set: sin presentador ni abridores.
+_MES = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+for _k, _v in json.loads((ROOT / "data" / "audio" / "propios.json").read_text(encoding="utf-8")).items():
+    if not _k.startswith("_") and _v.get("solo") and _v["quien"] in MEMBERS \
+            and _k not in [p[2] for p in MEMBERS[_v["quien"]]]:
+        _f = _k.split("/")[1]
+        MEMBERS[_v["quien"]].append((f"{_v['especial']} ({int(_f[8:])} {_MES[int(_f[5:7]) - 1]} {_f[:4]})",
+                                     "alta-comedia-" + _k.replace("_", "-").replace("/", "-"), _k, None, None))
 FOTO_MEMBER = {"Andrés Loaiza": "andres-loaiza/retrato-01.jpg", "Wilmar Tovar": "wilmar-tovar/retrato-01.jpg",
                "Daniela Villa": "daniela-villa/retrato-01.jpg", "Alex Marín": "alex-marin/retrato-01.jpg"}
 
