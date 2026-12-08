@@ -16,6 +16,7 @@ Salida: data/audio/frames/<id>.npz con t, risa, aplauso, habla, musica, db.
 Lee data/audio/catalogo.csv (id, ruta, incluir). Se salta lo que ya existe.
 """
 import csv
+import os
 import subprocess
 import sys
 import tempfile
@@ -96,11 +97,31 @@ def main():
         filas = [r for r in csv.DictReader(f) if r["incluir"] == "si"]
     if "--id" in args:
         filas = [r for r in filas if r["id"] == args[args.index("--id") + 1]]
+    nuevos_propios = 0
     for r in filas:
         try:
-            print(f"{r['id']}: {procesar(r['id'], Path(r['ruta']))}", flush=True)
+            estado = procesar(r['id'], Path(r['ruta']))
+            print(f"{r['id']}: {estado}", flush=True)
+            nuevos_propios += estado != "ya estaba" and r["id"].startswith("alta-comedia-")
         except Exception as e:   # un archivo dañado no frena los demás
             print(f"{r['id']}: ERROR {e}", flush=True)
+    if nuevos_propios and not os.environ.get("AC_EN_BATCH"):
+        actualizar_web()
+
+
+def actualizar_web():
+    """Regla de Andrés (8 dic 2026): la web se actualiza cada vez que entra información.
+    Cuadros nuevos de un show propio cambian su análisis: 33 --todos recalcula los que
+    quedaron viejos y los sube. Un fallo solo avisa."""
+    videos = Path(__file__).resolve().parents[2] / "Analisis_videos"
+    env = {k: v for k, v in os.environ.items() if k != "SSLKEYLOGFILE"} | {"PYTHONIOENCODING": "utf-8"}
+    try:
+        r = subprocess.run([str(videos / ".venv" / "Scripts" / "python.exe"), "scripts/33_subir_analisis.py", "--todos"],
+                           cwd=videos, env=env, check=False)
+        if r.returncode:
+            print(f"AVISO: la subida a la web salió con código {r.returncode}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"AVISO: no se subió a la web: {e}", flush=True)
 
 
 if __name__ == "__main__":

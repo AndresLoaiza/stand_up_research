@@ -89,6 +89,15 @@ python audio/quietud.py                      # ¿se mueve menos antes de las rea
 python audio/test_metricas.py                # pruebas con datos sintéticos
 ```
 
+**La web de Alta Comedia lee de aquí** _(regla de Andrés, 8 dic 2026: se actualiza cada vez que
+entra información)_. `/admin/reportes` usa, vía `Analisis_videos` (32 → 33), los cuadros de
+`data/audio/frames/alta-comedia-*.npz`, la medida de risa de `audio/metricas.py` y los cortes por
+comediante de `audio/segmentos.py` (`HNUC`, `tramos_alto_riesgo()`). `extraer_risas.py` sube solo
+si sacó cuadros nuevos de un show propio; `33_subir_analisis.py --todos` (lo corre `Base_Datos`
+en cada build) recalcula las funciones cuyos cuadros o `metricas.py` son más nuevos que su
+análisis. Si se cambian a mano los cortes de `segmentos.py`, correr
+`Analisis_videos/scripts/33_subir_analisis.py --todos`.
+
 Dashboard: pestaña "🔊 Risa medida (audio)" (`dashboard/audio_tab.py`). Responde al filtro de
 comediantes y años de la barra lateral (no al de rating ni votos: casi ningún especial con audio los
 tiene). La lista de comediantes incluye a los que solo tienen audio y a los integrantes de Alta
