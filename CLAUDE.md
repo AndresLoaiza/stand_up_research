@@ -7,68 +7,16 @@ de un especial?*
 
 Repo: [AndresLoaiza/stand_up_research](https://github.com/AndresLoaiza/stand_up_research).
 
-## Layout
-
-```
-analysis/                  reusable text-mining helpers (notebook + dashboard share this)
-  core.py                  load_unified, cleaning, NRC, topics, predict_rating, ...
-  compute_curated_topics.py  8 curated themes scored by lexicon match
-  precompute.py            writes df_enriched.parquet + emotion_words.parquet + topic_scores.parquet
-dashboard/app.py           Streamlit app (9 tabs)
-notebooks/analysis.ipynb   end-to-end notebook
-transcripts/
-  transcript.py            original scraper for scrapsfromtheloft.com
-  fetch_new_specials.py    one-shot adder with curated metadata
-  backfill_missing.py      slug-matches existing IMDb shows against the full index
-imdb/extraction_IMDb.py    IMDb metadata scraper (status: HTML changed, partly broken)
-data/
-  data_frame/              all parquets live here
-  list_id/                 manual curation of IMDb IDs to add/delete
-```
-
 ## Dataflow (read this before touching parquets)
 
-There are three "source of truth" parquets and three derived ones, all in `data/data_frame/`:
-
-| Parquet | Role |
-|---|---|
-| `raw_transcripts.parquet` | scraped transcripts, may include shows we don't have IMDb info for |
-| `df_imdb.parquet` | IMDb metadata, may include shows with no transcript |
-| `df_unified.parquet` | merge of the two by title — **the dataset for analysis** |
-| `df_enriched.parquet` | df_unified + sentiment + ttr + 8 `nrc_<emotion>` columns (derived) |
-| `emotion_words.parquet` | long-form [show_idx, emotion, word, count] for the "top words per emotion" panel (derived) |
-| `topic_scores.parquet` | long-form [show_idx, topic_id, score] for 8 curated themes (derived) |
-| `curated_topics.json` | static metadata: theme labels, descriptions, seed lexicons |
+`df_unified.parquet` (en `data/data_frame/`) es el dataset de análisis; los derivados los escribe `analysis/precompute.py`.
 
 **Rule**: after editing any source parquet or cleaning/lexicon code, run
 `python analysis/precompute.py` to regenerate the derived parquets.
 `load_unified()` automatically prefers the enriched parquet when it
 exists, which keeps dashboard tabs under 1s instead of 25s.
 
-## Commands
-
-```bash
-# Dashboard (the primary UI)
-python -m streamlit run dashboard/app.py
-
-# Refresh derived parquets after data or cleaning changes
-python analysis/precompute.py
-
-# Notebook
-jupyter notebook notebooks/analysis.ipynb
-
-# Add new specials (one-shot, edits the catalog at top of the script)
-python transcripts/fetch_new_specials.py
-
-# Backfill transcripts for IMDb-known shows that don't have one yet
-python transcripts/backfill_missing.py
-```
-
-NLTK on Windows often needs the SSL workaround:
-
-```bash
-python -c "import ssl; ssl._create_default_https_context=ssl._create_unverified_context; import nltk; [nltk.download(p) for p in ['stopwords','punkt','punkt_tab','wordnet']]"
-```
+UI principal: `python -m streamlit run dashboard/app.py`.
 
 ## Audio: la risa medida en el video _(nov 2026)_
 
@@ -76,18 +24,7 @@ python -c "import ssl; ssl._create_default_https_context=ssl._create_unverified_
 de referencia, sin duplicados) y los shows propios de Alta Comedia que ya tienen audio en
 `Analisis_videos/output/`. Se cruza con el texto por `imdbID` (28 especiales tienen las dos fuentes).
 
-```bash
-python audio/catalogo.py                     # decide qué videos entran (duplicados, muestras, compilaciones fuera)
-<venv de Analisis_videos> audio/extraer_risas.py   # YAMNet necesita mediapipe; ~1 h para todo
-python audio/metricas.py                     # -> df_audio, df_audio_arco, df_audio_sensibilidad
-python audio/validar.py                      # sensibilidad contra subtítulos para sordos
-python audio/hallazgos.py                    # todos los números del informe
-python audio/segmentos.py                    # por comediante dentro de los shows propios con turnos conocidos
-python audio/sala.py                         # memoria de la sala y costo de los tramos secos
-<venv de Analisis_videos> audio/quietud.py --pose   # postura del comediante a 4 cps (Ansioso, set La Korte)
-python audio/quietud.py                      # ¿se mueve menos antes de las reacciones fuertes?
-python audio/test_metricas.py                # pruebas con datos sintéticos
-```
+`audio/extraer_risas.py` y `audio/quietud.py --pose` corren con el venv de Analisis_videos (YAMNet/pose necesitan mediapipe; ~1 h todo). El resto con python normal.
 
 **La web de Alta Comedia lee de aquí** _(regla de Andrés, 8 dic 2026: se actualiza cada vez que
 entra información)_. `/admin/reportes` usa, vía `Analisis_videos` (32 → 33), los cuadros de
@@ -118,9 +55,7 @@ en shows con una persona en tarima (Ansioso y el set de La Korte). Mide por sepa
 reacciones fuertes (tercio superior por masa) contra momentos al azar a más de 6 s de una reacción.
 Separados a propósito: el movimiento total daba 1,10 (más movimiento) y caminar solo 0,90. Mismo
 criterio que `Analisis_videos/scripts/tictalk.py`, que lo calcula en cada show nuevo con
-`"solo_en_tarima": true`; si se cambia uno, cambiar el otro. Resultados (14 nov 2026): Ansioso caminar
-0,90 (p = 0,32), gesticular 1,03; La Korte caminar 0,80 (p = 0,09), gesticular 0,91. Ninguno
-concluyente. Es correlación, y la reacción llega medio segundo o un segundo después del remate.
+`"solo_en_tarima": true`; si se cambia uno, cambiar el otro. Es correlación, y la reacción llega medio segundo o un segundo después del remate.
 
 **Registro de shows propios** (`data/audio/propios.json`, dic 2026): `catalogo.py`, `segmentos.py`
 (shows solos), `quietud.py` (los que traen `pose`) y `report/build_data.py` (integrantes) leen de aquí.
@@ -181,28 +116,10 @@ python report/check_numbers.py   # falla si el PDF muestra un número que no est
 
 ## Conventions and gotchas
 
-**Transcript cleaning** (in `analysis.core.clean_for_analysis`) is
-applied during `load_unified()`. It:
-- Normalizes curly apostrophes (`’` `‘` `` ` `` `´`) to straight `'`
-  so contraction patterns match.
-- Strips `[laughter]`, `[applause]`, `(crowd laughs)`, etc.
-- Strips repeated-name chants (`Louis! Louis! Louis!`).
-- Strips `ha ha` / `haha`.
-- Expands contractions (`don't` → `do not`, `you're` → `you are`)
-  so the tokenizer doesn't produce stray `don` / `re` tokens that
-  triggered spurious NRC matches.
-- Keeps the raw text in `df.transcript_raw` so `laughter_triggers`
-  can still see the markers.
-
-**Comedian deduplication** is done in `load_unified()` via three steps:
-title-based fallback for blank/junk values, normalize ALLCAPS to
-Title Case, a manual `COMEDIAN_OVERRIDES` map for specials whose
-title doesn't reveal the comedian (e.g. `THE AGE OF SPIN` → Dave
-Chappelle), and finally a slug-collapse pass that merges variants like
-`Louis C.K.` and `Louis C.K. 2017`.
+Limpieza en `clean_for_analysis` y dedup de comediantes en `load_unified()` (`COMEDIAN_OVERRIDES`): ver docstrings antes de tocar.
 
 **Dataset philosophy**: the dataset only contains shows we *actually
-have transcripts for* (currently 82). If a backfill run can't find a
+have transcripts for*. If a backfill run can't find a
 transcript, the row is dropped from `df_unified.parquet` and
 `df_imdb.parquet`. This is intentional — partial rows pollute every
 analysis.
@@ -243,10 +160,8 @@ search live.
 
 ## Things the user has said NOT to do
 
-- Don't re-add the Catchphrases or Clustering tabs to the dashboard
-  unless asked.
-- Don't use dynamic LDA — the curated-topics approach is the
-  agreed solution.
 - The `comedian` field from scraping is unreliable (`"Stand-up
   transcripts"` etc.); the fallback parser in `load_unified` is the
   source of truth.
+
+Estado vivo: `CONTEXT.md`.
